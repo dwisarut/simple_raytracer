@@ -9,6 +9,7 @@ public:
     double aspect_ratio = 1.0;
     int image_width = 100;
     int sample_per_pixel = 10; // Count of random samples for each pixel
+    int max_depth = 10;
 
     void render(const hittable &world)
     {
@@ -26,13 +27,9 @@ public:
                 for (int sample = 0; sample < sample_per_pixel; sample++)
                 {
                     ray r = get_ray(j, i);
-                    pixel_color += ray_color(r, world);
+                    pixel_color += ray_color(r, max_depth, world);
                 }
-                // auto pixel_center = pixel00_loc + (j * pixel_delta_u) + (i * pixel_delta_v);
-                // auto ray_direction = pixel_center - camera_center;
-                // ray r(camera_center, ray_direction);
 
-                // color pixel_color = ray_color(r, world);
                 write_color(std::cout, pixel_samples_scale * pixel_color);
             }
         }
@@ -92,13 +89,17 @@ private:
         return vec3(random_double() - 0.5, random_double() - 0.5, 0);
     }
 
-    color ray_color(const ray &r, const hittable &world) const
+    color ray_color(const ray &r, int depth, const hittable &world) const
     {
+        if (depth <= 0)
+            return color(0, 0, 0);
+
         hit_record rec;
 
-        if (world.hit(r, interval(0, infinity), rec))
+        if (world.hit(r, interval(0.001, infinity), rec))
         {
-            return 0.5 * (rec.normal + color(1, 1, 1));
+            vec3 direction = random_on_hemisphere(rec.normal);
+            return 0.5 * ray_color(ray(rec.p, direction), depth - 1, world);
         }
 
         vec3 unit_direction = unit_vector(r.direction());
