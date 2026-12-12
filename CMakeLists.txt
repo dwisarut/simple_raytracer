@@ -10,4 +10,5 @@ ray.h
 hittable.h
 sphere.h
 hittable_list.h
+rtutil.h
 )
