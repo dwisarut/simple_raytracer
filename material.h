@@ -67,7 +67,6 @@ public:
         double ri = rec.front_face ? (1.0 / refraction_index) : refraction_index;
 
         vec3 unit_dir = unit_vector(r_in.direction());
-        vec3 refracted = refract(unit_dir, rec.normal, ri);
 
         double cos_theta = std::fmin(dot(-unit_dir, rec.normal), 1.0);
         double sin_theta = std::sqrt(1.0 - cos_theta * cos_theta);
@@ -75,7 +74,7 @@ public:
         bool cant_refract = ri * sin_theta > 1.0;
         vec3 direction;
 
-        if (cant_refract)
+        if (cant_refract || reflectance(cos_theta, ri) > random_double())
             direction = reflect(unit_dir, rec.normal);
         else
             direction = refract(unit_dir, rec.normal, ri);
@@ -86,6 +85,13 @@ public:
 
 private:
     double refraction_index;
+
+    static double reflectance(double cosine, double refraction_index)
+    {
+        auto r0 = (1 - refraction_index) / (1 + refraction_index);
+        r0 = r0 * r0;
+        return r0 + (1 - r0) * std::pow((1 - cosine), 5);
+    }
 };
 
 #endif
