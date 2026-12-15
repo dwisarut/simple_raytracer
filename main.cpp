@@ -11,8 +11,6 @@ int main()
     // World
     hittable_list world;
 
-    auto R = std::cos(pi / 4);
-
     auto material_ground = make_shared<lambertian>(color(0.8, 0.8, 0.0));
     auto material_center = make_shared<lambertian>(color(0.1, 0.2, 0.5));
     auto material_left = make_shared<dielectric>(1.50);
@@ -32,10 +30,13 @@ int main()
     cam.sample_per_pixel = 100;
     cam.max_depth = 50;
 
-    cam.vfov = 90;
+    cam.vfov = 20;
     cam.look_from = point3(-2, 2, 1);
     cam.look_at = point3(0, 0, -1);
     cam.vup = vec3(0, 1, 0);
+
+    cam.defocus_angle = 10.0;
+    cam.focus_dist = 3.4;
 
     cam.render(world);
 }
