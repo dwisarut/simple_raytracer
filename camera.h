@@ -12,9 +12,13 @@ public:
     int sample_per_pixel = 10; // Count of random samples for each pixel
     int max_depth = 10;
 
-    double vfov = 90; // Vertical FOV
+    double vfov = 90;                   // Vertical FOV
+    point3 look_from = point3(0, 0, 0); // Point the camera is looking from
+    point3 look_at = point3(0, 0, -1);  // Point the camera is looking at
+    vec3 vup = vec3(0, 1, 0);           // Camera-Relative "up" direction
 
-    void render(const hittable &world)
+    void
+    render(const hittable &world)
     {
         initialize();
 
@@ -47,6 +51,7 @@ private:
     point3 pixel00_loc;
     vec3 pixel_delta_u;
     vec3 pixel_delta_v;
+    vec3 u, v, w; // Camera frame basis vec3
 
     void initialize()
     {
@@ -56,25 +61,30 @@ private:
 
         pixel_samples_scale = 1.0 / sample_per_pixel;
 
-        camera_center = point3(0, 0, 0); // (Origin coordinate)
+        camera_center = look_from;
 
         // Calculate viewport dimension
-        auto focal_length = 1.0;
+        auto focal_length = (look_from - look_at).length();
         auto theta = degrees_to_radians(vfov);
         auto h = std::tan(theta / 2);
         auto viewport_height = 2 * h * focal_length;
         auto viewport_width = viewport_height * (double(image_width) / image_height);
 
+        // Calculate the u, v, w unit basis vectors for the camera coordinate frame.
+        w = unit_vector(look_from - look_at);
+        u = unit_vector(cross(vup, w));
+        v = cross(w, u);
+
         // Calculate vectors across the horizontal and down the vertical viewport edges
-        auto viewport_u = vec3(viewport_width, 0, 0);
-        auto viewport_v = vec3(0, -viewport_height, 0);
+        auto viewport_u = viewport_width * u;
+        auto viewport_v = viewport_height * -v;
 
         // Calculate horizontal & vertical delta vectors from pixel to pixel
         pixel_delta_u = viewport_u / image_width;
         pixel_delta_v = viewport_v / image_height;
 
         // Calculate the local of the upper left pixel
-        auto viewport_upper_left = camera_center - vec3(0, 0, focal_length) - (viewport_u / 2) - (viewport_v / 2);
+        auto viewport_upper_left = camera_center - (focal_length * w) - (viewport_u / 2) - (viewport_v / 2);
         pixel00_loc = viewport_upper_left + (0.5 * (pixel_delta_u + pixel_delta_v));
     }
 
