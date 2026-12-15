@@ -6,12 +6,9 @@
 #include "material.h"
 #include "sphere.h"
 
-#include <atomic>
-#include <thread>
-
 int main()
 {
-    const int num_threads = 4;
+
     // World
     hittable_list world;
 

@@ -4,6 +4,11 @@
 #include "hittable.h"
 #include "material.h"
 
+#include <atomic>
+#include <chrono>
+#include <thread>
+#include <vector>
+
 class camera
 {
 public:
@@ -24,27 +29,56 @@ public:
     render(const hittable &world)
     {
         initialize();
+        int size = image_width * image_height;
+        color_storage.resize(size);
+
+        rows_done = 0;
+
+        std::vector<std::thread> thread_pool;
 
         std::cout << "P3\n"
                   << image_width << ' ' << image_height << "\n255\n";
 
         for (int i = 0; i < image_height; i++)
         {
-            std::clog << "\rScanlines remaining: " << (image_height - i) << ' ' << std::flush;
-            for (int j = 0; j < image_width; j++)
-            {
-                color pixel_color(0, 0, 0);
-                for (int sample = 0; sample < sample_per_pixel; sample++)
-                {
-                    ray r = get_ray(j, i);
-                    pixel_color += ray_color(r, max_depth, world);
-                }
 
-                write_color(std::cout, pixel_samples_scale * pixel_color);
-            }
+            thread_pool.push_back(std::thread(&camera::scan_width, this, i, std::cref(world)));
+        }
+
+        while (rows_done < image_height)
+        {
+            std::clog << "\rScanlines remaining: " << (image_height - rows_done) << ' ' << std::flush;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        std::clog << "\rScanlines remaining: 0" << std::flush;
+
+        for (auto &th : thread_pool)
+        {
+            th.join();
+        }
+
+        for (int n = 0; n < size; n++)
+        {
+            write_color(std::cout, color_storage[n]);
         }
 
         std::clog << "\nDone.       \n";
+    }
+
+    void scan_width(int i, const hittable &world)
+    {
+        for (int j = 0; j < image_width; j++)
+        {
+            color pixel_color(0, 0, 0);
+            for (int sample = 0; sample < sample_per_pixel; sample++)
+            {
+                ray r = get_ray(j, i);
+                pixel_color += ray_color(r, max_depth, world);
+            }
+
+            color_storage[(i * image_width) + j] = pixel_samples_scale * pixel_color;
+        }
+        rows_done++;
     }
 
 private:
@@ -57,6 +91,8 @@ private:
     vec3 u, v, w; // Camera frame basis vec3
     vec3 defocus_disk_u;
     vec3 defocus_disk_v;
+    std::vector<color> color_storage;
+    std::atomic<int> rows_done{0};
 
     void initialize()
     {
